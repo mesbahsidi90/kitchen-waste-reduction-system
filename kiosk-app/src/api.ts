@@ -2,6 +2,8 @@ import axios from "axios";
 
 export type WasteLogInput = {
   client_event_id: string;
+  // Missing only on events queued by older kiosk versions.
+  occurred_at?: string;
   scale_id: string;
   weight_kg: number;
   category: string;

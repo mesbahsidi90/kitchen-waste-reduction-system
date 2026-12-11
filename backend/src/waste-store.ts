@@ -1,12 +1,13 @@
 export type WasteLogInput = {
   client_event_id: string;
+  occurred_at?: string;
   scale_id: string;
   weight_kg: number;
   category: string;
   reason: string;
 };
 
-export type WasteLog = WasteLogInput & {
+export type WasteLog = Omit<WasteLogInput, "occurred_at"> & {
   id: string | number;
   created_at: string;
 };
