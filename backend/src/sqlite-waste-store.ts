@@ -36,14 +36,15 @@ export class SqliteWasteStore implements WasteStore {
 
   async create(input: WasteLogInput, _context: RequestContext) {
     const result = await this.db.run(
-      `INSERT INTO waste_logs (scale_id, weight_grams, category, reason, client_event_id)
-       VALUES (?, ?, ?, ?, ?)
+      `INSERT INTO waste_logs (scale_id, weight_grams, category, reason, client_event_id, created_at)
+       VALUES (?, ?, ?, ?, ?, coalesce(?, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')))
        ON CONFLICT(scale_id, client_event_id) DO NOTHING`,
       input.scale_id,
       Math.round(input.weight_kg * 1_000),
       input.category,
       input.reason,
       input.client_event_id,
+      input.occurred_at ?? null,
     );
     const row = await this.db.get<StoredWasteLog>(
       "SELECT * FROM waste_logs WHERE scale_id = ? AND client_event_id = ?",

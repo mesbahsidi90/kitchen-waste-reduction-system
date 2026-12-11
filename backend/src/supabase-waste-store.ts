@@ -149,6 +149,7 @@ export class SupabaseWasteStore implements WasteStore {
       reason_id: reason.id,
       weight_grams: Math.round(input.weight_kg * 1_000),
       source: "serial",
+      ...(input.occurred_at ? { occurred_at: input.occurred_at } : {}),
     };
 
     const inserted = await this.adminClient

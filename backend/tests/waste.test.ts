@@ -111,6 +111,46 @@ describe("waste API", () => {
     expect(listed.body.pagination.total).toBe(1);
   });
 
+  describe("event time", () => {
+    const hour = 60 * 60 * 1_000;
+    const send = (occurred_at?: string) => request(app).post("/api/v1/waste-logs").send({
+      client_event_id: crypto.randomUUID(),
+      scale_id: "SCALE_01",
+      weight_kg: 0.5,
+      category: "مخبوزات",
+      reason: "فائض",
+      occurred_at,
+    });
+
+    it("keeps the original time of an event synced later", async () => {
+      const occurredAt = new Date(Date.now() - 20 * hour).toISOString();
+      const response = await send(occurredAt);
+      expect(response.status).toBe(201);
+      expect(response.body.data.created_at).toBe(occurredAt);
+    });
+
+    it("normalizes offsets to UTC", async () => {
+      const utc = new Date(Math.floor(Date.now() / 1_000) * 1_000 - 5 * hour);
+      const local = new Date(utc.getTime() + hour).toISOString().replace("Z", "+01:00");
+      const response = await send(local);
+      expect(response.body.data.created_at).toBe(utc.toISOString());
+    });
+
+    it.each([
+      ["missing", undefined],
+      ["in the future", new Date(Date.now() + 48 * hour).toISOString()],
+      ["older than 30 days", "1970-01-01T00:00:00.000Z"],
+    ])("uses the server time when the event time is %s", async (_label, occurredAt) => {
+      const response = await send(occurredAt);
+      expect(response.status).toBe(201);
+      expect(Math.abs(Date.now() - Date.parse(response.body.data.created_at))).toBeLessThan(10_000);
+    });
+
+    it("rejects a malformed event time", async () => {
+      expect((await send("yesterday")).status).toBe(400);
+    });
+  });
+
   it("does not expose internal details for unknown routes", async () => {
     const response = await request(app).get("/does-not-exist");
     expect(response.status).toBe(404);

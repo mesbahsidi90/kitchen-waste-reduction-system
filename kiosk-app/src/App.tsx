@@ -211,6 +211,7 @@ export default function App() {
     pendingEventId.current ??= crypto.randomUUID();
     const event: WasteLogInput = {
       client_event_id: pendingEventId.current,
+      occurred_at: new Date().toISOString(),
       scale_id: scaleId,
       weight_kg: weight,
       category,
