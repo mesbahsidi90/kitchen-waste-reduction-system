@@ -49,26 +49,28 @@ export default function App() {
       setReasons(catalog.reasons);
       setCategory((current) => current && catalog.categories.some((item) => item.name === current) ? current : null);
       setReason((current) => current && catalog.reasons.some((item) => item.name === current) ? current : null);
-      if (showFeedback) setMessage({ kind: "idle", text: "" });
+      const catalogError = t("catalogError");
+      setMessage((current) => showFeedback || current.text === catalogError ? { kind: "idle", text: "" } : current);
     } catch (error) {
       if (isDeviceUnauthorized(error) && !import.meta.env.DEV) {
         clearDeviceToken();
         clearCachedDeviceCatalog();
         setProvisioned(false);
-      } else if (showFeedback) {
+      } else {
         const cachedCatalog = getCachedDeviceCatalog();
-        if (cachedCatalog) {
+        if (cachedCatalog && showFeedback) {
           setScaleId(cachedCatalog.scale_id);
           setCategories(cachedCatalog.categories);
           setReasons(cachedCatalog.reasons);
           setMessage({ kind: "success", text: t("cachedCatalog") });
-        } else {
+        } else if (!cachedCatalog) {
           setMessage({ kind: "error", text: t("catalogError") });
         }
       }
     } finally {
       catalogSyncingRef.current = false;
-      if (showFeedback) setCatalogLoading(false);
+      // A silent refresh can win the race on startup, so every refresh ends the loading state.
+      setCatalogLoading(false);
     }
   }, [provisioned, t]);
 
